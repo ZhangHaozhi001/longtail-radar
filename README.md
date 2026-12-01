@@ -1,0 +1,98 @@
+# LongTail Radar
+
+**CoinGecko long-tail spot data — including tokenized stocks — side-by-side with Drift perp funding & basis, read live from Solana mainnet.**
+
+Built for the **Solana Long Tail Hackathon** (CoinGecko API × Superteam Earn), **Trading track**, December 2026.
+
+![Perp radar](screenshots/01-perp-radar.png)
+
+## What it does
+
+Most market dashboards stop at the top-20 coins. The long tail — the hundreds of smaller tokens where funding dislocations and spot/perp basis gaps actually appear — is scattered across a spot aggregator and a perp venue, and nobody shows them on one screen. LongTail Radar does:
+
+- **Perp radar** — every Drift Protocol perp market whose base asset also trades spot on CoinGecko, joined on one row: CoinGecko spot price, Drift mark price, **basis %**, **funding rate (hourly and annualised)**, open interest, 24h spot change and market cap. Sorted by |funding APR| so the most extreme funding prints surface first.
+- **Tokenized stocks** — the CoinGecko `tokenized-stock` category (NVDA/TSLA/SPY wrappers such as xStocks and bStocks, issued largely on Solana): price, 24h change, market cap, volume.
+- **Solana long tail** — the CoinGecko `solana-ecosystem` category beyond the top-25 majors, each row flagged with whether a Drift perp exists for it.
+
+![Tokenized stocks and Solana long tail](screenshots/02-stocks-and-tail.png)
+
+## Quick start
+
+Requirements: Node.js ≥ 18, a CoinGecko API key (Analyst/Pro plan for the `pro-api` host; a free Demo key works with the public host), and any Solana mainnet RPC endpoint.
+
+```bash
+git clone https://github.com/ZhangHaozhi001/longtail-radar.git
+cd longtail-radar
+npm install
+cp .env.example .env   # then fill in COINGECKO_API_KEY
+npm start              # dashboard on http://localhost:4173
+```
+
+Configuration (`.env`, see `.env.example`):
+
+| Variable | Meaning |
+| --- | --- |
+| `COINGECKO_API_KEY` | CoinGecko API key. Server-side only — never sent to the browser, never committed. |
+| `COINGECKO_BASE_URL` | `https://pro-api.coingecko.com` for Pro/Analyst keys; `https://api.coingecko.com` for Demo keys. |
+| `SOLANA_RPC_URL` | Solana mainnet RPC used for read-only Drift account reads. The public endpoint works but is rate-limited; a private endpoint is smoother. |
+| `PORT` | HTTP port (default 4173). |
+| `REFRESH_MS` | Background refresh interval for the radar dataset (default 180000). |
+
+Verify the data pipeline without the server (writes `docs/sample-radar.json` and prints a summary):
+
+```bash
+npm run snapshot
+```
+
+API: `GET /api/radar` returns the full joined dataset as JSON; `POST /api/refresh` forces a rebuild.
+
+## How the CoinGecko API is used
+
+CoinGecko is the **core spot data source** of this project. All calls are made server-side by `src/coingecko.mjs` against the Pro API (`x-cg-pro-api-key` header), using the `/coins/markets` endpoint:
+
+| Call | Purpose |
+| --- | --- |
+| `/coins/markets?category=tokenized-stock` | The tokenized-stocks panel: spot price, market cap, 24h volume/change for equity wrappers. |
+| `/coins/markets?category=solana-ecosystem` | The Solana long-tail panel (top-25 majors filtered out) and the preferred spot reference for Solana-native perp bases. |
+| `/coins/markets` (global, pages 1–2, by market cap) | Spot reference for perp bases that are not in the Solana category (e.g. BTC, ETH, TON). |
+
+The join key is the asset symbol; Solana-ecosystem rows take precedence over global rows for the same symbol. No CoinGecko data is scraped or redistributed beyond this dashboard's own display, and responses are cached server-side (one build per refresh interval, not per visitor).
+
+## How Solana is used
+
+Solana is where the perp side of the radar lives. `src/drift.mjs` reads **Drift Protocol perp market accounts directly from Solana mainnet** through a standard Solana RPC connection (`@solana/web3.js`) and the official `@drift-labs/sdk`:
+
+- A `DriftClient` is opened with a throwaway, unfunded wallet and a bulk account loader with a one-hour cadence — effectively a one-shot, **read-only** snapshot of all ~86 perp market accounts. No transaction is ever signed or sent.
+- From each on-chain `PerpMarketAccount` we extract the oracle price (`amm.historicalOracleData.lastOraclePrice`), the AMM mark price (mid of the SDK bid/ask quote), the last funding rate (`amm.lastFundingRate`), and long/short base-asset amounts for an open-interest estimate.
+- Derived values: **basis %** = (Drift mark − CoinGecko spot) / spot; **funding APR** = hourly funding × 24 × 365.
+- Prediction markets (`-BET`, `-WIN`) and markets without a live oracle print are filtered out; `1M`-prefixed markets (e.g. `1MBONK-PERP`) are normalised to per-token prices before joining.
+
+## Project scope & provenance (hackathon compliance)
+
+LongTail Radar is a **new, standalone project created on 2 December 2026**, inside the Long Tail hackathon build window (1–15 December 2026). It is a separate repository with its own codebase, written for this hackathon.
+
+For transparency: the author previously built **PerpDesk**, a Drift *devnet* trading terminal entered in a different competition (the Solana Perps hackathon). LongTail Radar is **not** a modification of PerpDesk and does not share its repository or its code. What carries over is only general know-how — familiarity with the Drift SDK's account layout, which informed how the new mainnet read-only module (`src/drift.mjs`) was written from scratch. Everything in this repository — the CoinGecko integration, the spot×perp join, the radar UI, and the mainnet data path — is new work built for the Long Tail hackathon.
+
+## Repository layout
+
+```
+server.mjs          HTTP server: static dashboard + /api/radar (cached, background refresh)
+snapshot.mjs        one-shot dataset build -> docs/sample-radar.json
+src/coingecko.mjs   CoinGecko Pro API client (server-side key handling)
+src/drift.mjs       Drift mainnet perp reader (Solana RPC, read-only)
+src/radar.mjs       join logic: perp radar + tokenized stocks + Solana long tail
+src/env.mjs         tiny .env loader
+public/             dashboard (index.html, app.js, style.css) — no build step
+docs/sample-radar.json   a real captured dataset (see file's generatedAt)
+screenshots/        dashboard screenshots
+```
+
+## Notes & limitations
+
+- Funding APR annualises the *last* hourly funding print; it is a snapshot signal, not a prediction.
+- The public Solana RPC endpoint rate-limits bulk account loads; if refreshes fail with 429s, point `SOLANA_RPC_URL` at a private endpoint.
+- CoinGecko symbol collisions exist (same ticker, different assets); the Solana-ecosystem row is preferred for Solana symbols, but a wrong join is possible for exotic tickers. The unmatched-perp count is reported in the dataset (`sources.counts`) rather than hidden.
+
+## License
+
+MIT. Market data belongs to its providers (CoinGecko, Drift Protocol). Nothing here is financial advice.

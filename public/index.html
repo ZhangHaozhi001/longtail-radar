@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>LongTail Radar — CoinGecko spot × Drift perps on Solana</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <header>
+      <div class="title-block">
+        <h1>LongTail <span class="accent">Radar</span></h1>
+        <p class="tagline">
+          Long-tail spot markets from <strong>CoinGecko</strong> — including tokenized stocks —
+          side-by-side with <strong>Drift</strong> perp funding &amp; basis, read live from
+          <strong>Solana mainnet</strong>.
+        </p>
+      </div>
+      <div class="meta-block">
+        <div id="status" class="status">loading…</div>
+        <button id="refresh-btn" type="button">Refresh now</button>
+      </div>
+    </header>
+
+    <section class="stats" id="stats"></section>
+
+    <main>
+      <section class="panel">
+        <h2>Perp radar <span class="hint">Drift perps joined with CoinGecko spot — sorted by |funding APR|</span></h2>
+        <div class="table-wrap">
+          <table id="perp-table">
+            <thead>
+              <tr>
+                <th data-key="symbol">Asset</th>
+                <th data-key="spotPrice" class="num">Spot (CG)</th>
+                <th data-key="markPrice" class="num">Mark (Drift)</th>
+                <th data-key="basisPct" class="num">Basis %</th>
+                <th data-key="fundingRatePerHourPct" class="num">Funding / hr</th>
+                <th data-key="fundingAprPct" class="num">Funding APR</th>
+                <th data-key="openInterestUsd" class="num">Open interest</th>
+                <th data-key="spotChange24hPct" class="num">Spot 24h %</th>
+                <th data-key="spotMarketCap" class="num">Spot mkt cap</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </section>
+
+      <div class="grid">
+        <section class="panel">
+          <h2>Tokenized stocks <span class="hint">CoinGecko spot — wrappers issued largely on Solana</span></h2>
+          <div class="table-wrap">
+            <table id="stock-table">
+              <thead>
+                <tr><th>Stock</th><th class="num">Price</th><th class="num">24h %</th><th class="num">Mkt cap</th><th class="num">Volume 24h</th></tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="panel">
+          <h2>Solana long tail <span class="hint">ecosystem beyond the top-25 majors</span></h2>
+          <div class="table-wrap">
+            <table id="tail-table">
+              <thead>
+                <tr><th>Token</th><th class="num">Price</th><th class="num">24h %</th><th class="num">Mkt cap</th><th>Drift perp</th></tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <footer>
+      <p>
+        Data: CoinGecko Pro API (spot, market cap, tokenized-stock &amp; Solana-ecosystem categories) ·
+        Drift Protocol perp market accounts read from Solana mainnet via RPC ·
+        Built for the Solana Long Tail Hackathon (Trading track), December 2026.
+        Funding APR = last hourly funding rate × 24 × 365. Not financial advice.
+      </p>
+    </footer>
+
+    <script src="app.js"></script>
+  </body>
+</html>

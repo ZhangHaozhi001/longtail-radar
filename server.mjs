@@ -1,0 +1,111 @@
+// LongTail Radar server.
+//
+// - Serves the static dashboard from public/
+// - GET /api/radar returns the joined CoinGecko x Drift dataset as JSON.
+//   The dataset is built in the background on boot and refreshed every
+//   REFRESH_MS; the CoinGecko API key never leaves this process.
+//
+// Run:  cp .env.example .env  (fill in COINGECKO_API_KEY)  &&  npm install  &&  npm start
+
+import { createServer } from 'node:http';
+import { readFile } from 'node:fs/promises';
+import { extname, join, normalize } from 'node:path';
+import { dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { loadEnv, requireEnv } from './src/env.mjs';
+import { buildRadar } from './src/radar.mjs';
+
+loadEnv();
+
+const root = dirname(fileURLToPath(import.meta.url));
+const publicDir = join(root, 'public');
+const PORT = Number(process.env.PORT ?? 4173);
+const REFRESH_MS = Number(process.env.REFRESH_MS ?? 180_000);
+
+const config = {
+  coingeckoKey: requireEnv('COINGECKO_API_KEY'),
+  coingeckoBaseUrl: process.env.COINGECKO_BASE_URL ?? 'https://pro-api.coingecko.com',
+  solanaRpcUrl: process.env.SOLANA_RPC_URL ?? 'https://api.mainnet-beta.solana.com',
+};
+
+let cache = null;
+let cacheError = null;
+let refreshing = null;
+
+async function refresh() {
+  if (refreshing) return refreshing;
+  refreshing = (async () => {
+    try {
+      cache = await buildRadar(config);
+      cacheError = null;
+      console.log(
+        `[radar] refreshed ${cache.generatedAt} — perp rows: ${cache.sources.counts.perpRadarRows}, stocks: ${cache.sources.counts.tokenizedStocks}, long tail: ${cache.sources.counts.solanaLongTail}`
+      );
+    } catch (err) {
+      cacheError = String(err?.message ?? err);
+      console.error('[radar] refresh failed:', cacheError);
+      // Retry soon instead of waiting a full interval — transient upstream
+      // slowness (rate limits, proxy hiccups) usually clears in seconds.
+      setTimeout(refresh, 30_000).unref();
+    } finally {
+      refreshing = null;
+    }
+  })();
+  return refreshing;
+}
+
+const MIME = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.png': 'image/png',
+  '.svg': 'image/svg+xml',
+  '.ico': 'image/x-icon',
+};
+
+const server = createServer(async (req, res) => {
+  const url = new URL(req.url, `http://${req.headers.host}`);
+
+  if (url.pathname === '/api/radar') {
+    if (!cache && !refreshing) refresh();
+    if (!cache && url.searchParams.get('wait') === '1') await refreshing;
+    res.writeHead(cache ? 200 : 503, { 'content-type': MIME['.json'], 'cache-control': 'no-store' });
+    res.end(
+      JSON.stringify(
+        cache ?? { error: cacheError ?? 'radar is warming up, retry in a few seconds' },
+        null,
+        2
+      )
+    );
+    return;
+  }
+
+  if (url.pathname === '/api/refresh' && req.method === 'POST') {
+    await refresh();
+    res.writeHead(200, { 'content-type': MIME['.json'] });
+    res.end(JSON.stringify({ ok: true, generatedAt: cache?.generatedAt ?? null }));
+    return;
+  }
+
+  const rel = url.pathname === '/' ? 'index.html' : url.pathname.slice(1);
+  const filePath = normalize(join(publicDir, rel));
+  if (!filePath.startsWith(publicDir)) {
+    res.writeHead(403).end('forbidden');
+    return;
+  }
+  try {
+    const body = await readFile(filePath);
+    res.writeHead(200, { 'content-type': MIME[extname(filePath)] ?? 'application/octet-stream' });
+    res.end(body);
+  } catch {
+    res.writeHead(404, { 'content-type': 'text/plain' });
+    res.end('not found');
+  }
+});
+
+server.listen(PORT, () => {
+  console.log(`LongTail Radar listening on http://localhost:${PORT}`);
+  refresh();
+  setInterval(refresh, REFRESH_MS).unref();
+});
