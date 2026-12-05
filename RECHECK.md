@@ -145,3 +145,20 @@ f2/f6：字幕与 VIDEO-SCRIPT 定稿一致、段序与脚本表一致；第 6 �
 **复检状态：共 4 轮 / 第二遍换角度查了链上账户原始字节与 slot 推进的
 对照（不采信转述、自己直读解码）/ 最后一轮改了 README 披露口径与
 两处超时鲁棒性，视频与查重无可改**
+
+## 第 5 轮（2026-12-05 21:5x CST，视频上传回填）
+
+- 演示视频已由号主上传 YouTube：https://youtu.be/xI8z10TA1-8
+  （成片 demo-video.mp4，172 秒 ≤3 分钟硬限、1920×1080、H.264、无旁白英文字幕烧录）。
+- 链接核验（本轮独立实测）：经出口代理 curl 跟随跳转打开，HTTP 200；
+  页面标题实测「Longtail Radar — Funding & Basis Monitor for Solana
+  Long-Tail Perps and Tokenized Stocks - YouTube」，与号主填写标题
+  一致；无登录态可公开访问，满足表单字段 2「viewable by anyone
+  with the link」口径。
+- 回填：bounty-scan5/LONGTAIL-FORM-PRECHECK.md §2 字段 2 状态改
+  ✅ 已备、§4 结论改「备料全齐」；IN-FLIGHT.md Long Tail 条目同步。
+- 剩余事项：只剩登录态交表（内部死线 12-14），交表时核 Superteam
+  档案领奖钱包（默认只收款地址 5W61…kkS3Do）。
+
+**复检状态：共 5 轮 / 本轮换角度以无登录态 curl 直开链接核标题与
+可达性（不采信转述）/ 最后一轮无可改**
