@@ -56,13 +56,13 @@ CoinGecko is the **core spot data source** of this project. All calls are made s
 | `/coins/markets?category=solana-ecosystem` | The Solana long-tail panel (top-25 majors filtered out) and the preferred spot reference for Solana-native perp bases. |
 | `/coins/markets` (global, pages 1–2, by market cap) | Spot reference for perp bases that are not in the Solana category (e.g. BTC, ETH, TON). |
 
-The join key is the asset symbol; Solana-ecosystem rows take precedence over global rows for the same symbol. No CoinGecko data is scraped or redistributed beyond this dashboard's own display, and responses are cached server-side (one build per refresh interval, not per visitor).
+The join key is the asset symbol; Solana-ecosystem rows take precedence over global rows for the same symbol. No CoinGecko data is scraped or redistributed beyond this dashboard's own display, and responses are cached server-side in memory (one build per refresh interval — every 180 seconds by default, see `REFRESH_MS` — not per visitor).
 
 ## How Solana is used
 
 Solana is where the perp side of the radar lives. `src/drift.mjs` reads **Drift Protocol perp market accounts directly from Solana mainnet** through a standard Solana RPC connection (`@solana/web3.js`) and the official `@drift-labs/sdk`:
 
-- A `DriftClient` is opened with a throwaway, unfunded wallet and a bulk account loader with a one-hour cadence — effectively a one-shot, **read-only** snapshot of all ~86 perp market accounts. No transaction is ever signed or sent.
+- A `DriftClient` is opened with a throwaway, unfunded wallet and a bulk account loader with a one-hour cadence — effectively a one-shot, **read-only** snapshot of all perp market accounts. No transaction is ever signed or sent.
 - From each on-chain `PerpMarketAccount` we extract the oracle price (`amm.historicalOracleData.lastOraclePrice`), the AMM mark price (mid of the SDK bid/ask quote), the last funding rate (`amm.lastFundingRate`), and long/short base-asset amounts for an open-interest estimate.
 - Derived values: **basis %** = (Drift mark − CoinGecko spot) / spot; **funding APR** = hourly funding × 24 × 365.
 - Prediction markets (`-BET`, `-WIN`) and markets without a live oracle print are filtered out; `1M`-prefixed markets (e.g. `1MBONK-PERP`) are normalised to per-token prices before joining.

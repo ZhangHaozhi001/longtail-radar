@@ -7,8 +7,8 @@
 //      (xStocks / bStocks wrappers of NVDA, TSLA, SPY, ... mostly issued on Solana)
 //   2. Solana long tail   — /coins/markets?category=solana-ecosystem
 //      (we drop the top majors and keep the long tail of the ecosystem)
-//   3. Global long tail   — /coins/markets ordered by market cap, pages 2-3
-//      (mid/small caps that are most likely to also trade as Drift perps)
+//   3. Global list        — /coins/markets ordered by market cap, pages 1-2
+//      (spot reference for perp bases outside the two categories above)
 //
 // Docs: https://docs.coingecko.com/reference/coins-markets
 

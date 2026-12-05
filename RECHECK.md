@@ -162,3 +162,62 @@ f2/f6：字幕与 VIDEO-SCRIPT 定稿一致、段序与脚本表一致；第 6 �
 
 **复检状态：共 5 轮 / 本轮换角度以无登录态 curl 直开链接核标题与
 可达性（不采信转述）/ 最后一轮无可改**
+
+## 第 6 轮（2026-12-05 22:26–22:33 CST，正式提交）
+
+- **提交成功**：由我方浏览器在 Superteam Earn 提交成功，listing =
+  「Long Tail: Trading & Financial Markets with Coingecko Data」，
+  账号 haozhi 本就登录、无验证码步骤。
+- **双信号核对**（零结论对账，不采信单一提示）：① 成功弹窗原文
+  "Submission Received!"；② 提交按钮由 Submit 变为 **Edit
+  Submission**、该 listing 提交总数 **104 → 105**。两路信号一致，
+  提交落地确认。
+- **领奖钱包差异（如实记录）**：Superteam 的领奖钱包是**平台内置
+  Earn 钱包**（缩写 GJSR...6mdk，Privy 托管），**不是**第 5 轮预设的
+  默认只收款地址 5W61…kkS3Do。**处置口径**：未作任何修改——中奖后
+  奖金先到该内置钱包，再 Withdraw 转出到自有地址即可；提醒后续
+  核奖时按「内置钱包余额」口径查，别按 5W61 地址查不到就误判未到账。
+- 官方截止 2026-12-16 07:59 CST 前仍可 Edit Submission 修订；
+  结果公布 2026-12-22。
+
+**复检状态：共 6 轮 / 本轮换角度以弹窗+按钮状态+提交计数三路信号
+交叉核对提交落地，并直读平台钱包口径纠正第 5 轮预设 / 最后一轮无可改**
+
+## 第 7 轮（2026-12-05 22:37–22:4x CST，精品级深度复检：评委视角逐项实测）
+
+方法：不采信 README/表单自证，逐项读源码常量、grep 全仓、curl 直测
+仓库与视频、ffprobe 复测本地成片。
+
+**逐项实测结果**：
+
+| # | 核查项 | 结果 |
+|---|---|---|
+| 1 | 仓库公开性 | ✅ GitHub API 实测 `private:false`；网页 curl（-m 270 长超时）HTTP 200。注：短超时首测因出口降速回 000、长超时复测 200，属本机网络、非仓库问题 |
+| 2 | Drift 超时 180s | ✅ `src/drift.mjs` `timeoutMs = 180_000` 默认值属实 |
+| 3 | CoinGecko 超时 90s | ✅ `src/coingecko.mjs` `AbortSignal.timeout(90_000)`，3 次重试+退避属实 |
+| 4 | 无硬编码/无跨构建缓存 | ✅ grep 样本值（68118/68072/55.733 等）在 src/server/public/snapshot 零命中；server 仅内存缓存最近一次构建、每次 refresh 全量重读两源。README 披露条措辞与代码一致、无说过头：极端值成因、BTC-PERP 两字段跨 4 天同值实例、sample 保持原样理由均与第 3 轮链上直读证据吻合 |
+| 5 | 表单「/coins/markets 三类调用」 | ⚠️ 宇宙数属实（tokenized-stock / solana-ecosystem / global 三类），实际 HTTP 调用为 4 次（global 分 pages 1–2 两页，`src/radar.mjs`）；README 表格与 sample 的 sources 字符串均写 pages 1–2，一致 |
+| 6 | 表单「60 秒内存缓存」 | ❌ **与代码不符**：全仓无 60s 常量；实际 `server.mjs` `REFRESH_MS` 默认 180_000ms（180 秒，`.env.example` 同值），内存缓存属实但时长是表单所称 3 倍。README 原文只写「one build per refresh interval」未写错，但未点名 180s——本轮已补明（见修复 3） |
+| 7 | 表单「API key 不到浏览器」 | ✅ key 仅在 `src/coingecko.mjs` 服务端以 `x-cg-pro-api-key` 头附加；`public/app.js` 只 fetch `/api/radar`、`/api/refresh` 两个服务端聚合接口；`.env` 未被 git 跟踪（ls-files 仅 `.env.example`） |
+| 8 | 表单「只读 DriftClient、无钱包无签名」 | ⚠️ 只读/无签名属实（全仓 grep 无 sign/sendTransaction；`Keypair.generate()` 一次性钱包从未注资）；但「无钱包」措辞与代码不精确：代码确有 throwaway 钱包对象，README 写的是「throwaway, unfunded wallet」——README 口径准确，表单口径略夸 |
+| 9 | README 两节 vs 表单两段对读 | pitch 实质一致（README 破折号版 vs 表单括号版）；CoinGecko 节端点/类目与表单一致；不一致点即 #6、#8 及 #10 |
+| 10 | 表单「tokenized stocks (xStocks/bStocks categories)」 | ⚠️ 易误读为两个 CoinGecko 类目；实际只有一个类目 `tokenized-stock`（xStocks/bStocks 是其中的发行系列），README 表述准确 |
+| 11 | 视频公开性与标题 | ✅ curl youtu.be 短链 HTTP 200；YouTube oEmbed 实测标题「Longtail Radar — Funding & Basis Monitor for Solana Long-Tail Perps and Tokenized Stocks」、作者 Haozhi Zhang，无登录可达 |
+| 12 | 视频时长 172 秒 | ✅ 本地成片 ffprobe 本轮复测 duration=172.000s、1920×1080、H.264、30fps、3,586,978 字节（与第 4 轮一致）；oEmbed 不提供时长，时长依据 = ffprobe 实测 + VIDEO-SCRIPT 目标 172s 记录 |
+| 13 | Drift 账户数口径 | ⚠️ README 原写「all ~86 perp market accounts」无出处：sample 实测 `driftPerps: 71`（过滤后返回数）。本轮已删数字（见修复 2） |
+| 14 | 源码注释一致性 | ❌ `src/coingecko.mjs` 头注释写 global「pages 2-3」，与实际调用 pages 1–2（radar.mjs/README/sample 三处）矛盾——陈旧注释，本轮已修（见修复 1） |
+| 15 | 派生公式 | ✅ basis=(mark−spot)/spot、funding APR=hourly×24×365（drift.mjs + radar.mjs）与 README/表单一致；bulk loader 3_600_000ms=1h 与 README「one-hour cadence」一致 |
+
+**本轮已直接修复并推送（仓库侧）**：
+1. `src/coingecko.mjs` 头注释：global 页码 2-3 → 1-2，并改注其用途为两类目之外的现货参考（与 radar.mjs/README/sample 对齐）。
+2. README Solana 节：删去无出处的「~86」账户数，改「all perp market accounts」。
+3. README CoinGecko 节：缓存句补明「in memory … every 180 seconds by default, see REFRESH_MS」，使仓库侧口径与代码逐字可对。
+
+**记录在案、已交表单侧无法在本轮改（仅记录）**：
+- 表单「60-second in-memory cache」时长错误（实际 180s）——本轮最重发现；评委若照表单对代码会发现对不上。缓解事实：README（评委主要读物）口径已准确且本轮已点名 180s。（注：第 6 轮记录截止前仍可 Edit Submission，是否修订由主线定夺，本轮按任务书只记录不擅改。）
+- 表单「no wallet」措辞略夸（实际 throwaway 未注资钱包，README 口径准确）。
+- 表单「xStocks/bStocks categories」复数措辞易误读为两个类目（实际一个）。
+
+**复检状态：共 7 轮 / 第二遍换角度以源码常量+全仓 grep+oEmbed/ffprobe
+实测对读表单与 README（不采信任一侧自证）/ 最后一轮改了源码陈旧注释、
+README 无出处数字与缓存时长点名，表单侧三处措辞问题记录在案**
