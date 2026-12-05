@@ -39,7 +39,7 @@ export function parseDriftSymbol(rawName) {
   return { base: name, unitScale: 1 };
 }
 
-export async function fetchDriftPerps(rpcUrl, { timeoutMs = 90_000 } = {}) {
+export async function fetchDriftPerps(rpcUrl, { timeoutMs = 180_000 } = {}) {
   const cfg = initialize({ env: 'mainnet-beta' });
   const connection = new Connection(rpcUrl, 'confirmed');
   const loader = new CustomizedCadenceBulkAccountLoader(connection, 'confirmed', 3_600_000);

@@ -31,7 +31,7 @@ export class CoinGeckoClient {
       try {
         const res = await fetch(url, {
           headers: { 'x-cg-pro-api-key': this.apiKey, accept: 'application/json' },
-          signal: AbortSignal.timeout(45_000),
+          signal: AbortSignal.timeout(90_000),
         });
         if (res.status === 429) {
           await sleep(1500 * (attempt + 1));
