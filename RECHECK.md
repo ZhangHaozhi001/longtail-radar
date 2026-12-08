@@ -252,3 +252,80 @@ README 无出处数字与缓存时长点名，表单侧三处措辞问题记录�
 **复检状态：共 8 轮 / 本轮换角度以已交表单核对记录对读源码常量
 （server.mjs/.env.example/radar.mjs 三处交叉）/ 本轮改了表单修订版
 文案三处实质问题，仓库侧无改动**
+
+## 第 9 轮（2026-12-09 06:1x CST，仓库角度：README 打磨 + 推送回读）
+
+- 新增演示入口：README 顶部 pitch 下加「▶ Demo video (2:52):
+  https://youtu.be/xI8z10TA1-8」+ sample 数据集链接（此前 README 通篇
+  无视频链接，评委只能从表单进视频）。
+- 赛道名对齐官方 listing：「Trading track」→「Trading & Financial
+  Markets track」。
+- 仓库布局节补 RECHECK.md 一行（自检日志对评委可见）。
+- 结构/快速开始复核：Quick start 四步与 package.json scripts
+  （start/snapshot）、engines（node ≥18）、.env.example 五项配置逐项
+  对上，无改动。
+- 推送：commit bcbd7d9（README + 本 RECHECK 第 8 轮）经出口代理 push
+  成功（ae932c4..bcbd7d9）；回读远端 raw README 实测新演示行已在线。
+
+**复检状态：共 9 轮 / 本轮换角度以评委找演示的路径打磨仓库门面并
+回读远端确认推送落地 / 本轮改了 README 三处**
+
+## 第 10 轮（2026-12-09 06:2x CST，链接/一致性角度）
+
+链接可达性（本轮 curl 长超时实测，全部跟随跳转）：
+- GitHub 仓库 https://github.com/ZhangHaozhi001/longtail-radar → 200
+- 视频 https://youtu.be/xI8z10TA1-8 → 200（跳转 watch 页）；oEmbed
+  标题「Longtail Radar — Funding & Basis Monitor for Solana Long-Tail
+  Perps and Tokenized Stocks」、作者 Haozhi Zhang，与成片一致
+- Superteam listing 页 → 200
+- README 内链：两张 screenshots 与 docs/sample-radar.json 均在仓内
+  （git ls-files 在案）；clone 地址与 remote 一致
+
+三处描述一致性（README / 表单修订版 / 视频脚本逐项对）：
+- pitch、basis 与 funding APR 公式、tokenized-stock 单类目口径、
+  throwaway 钱包只读口径：三处一致（表单以 FORM-EDIT-PLAN 修订版为准）。
+- 视频 seg5「200+ ecosystem tokens」与 sample 实测 202 行一致。
+- ⚠️ 视频 seg2 字幕「joins every Drift perp market with its CoinGecko
+  spot market」略宽：实际 71 个 perp 中 57 个匹配成行、14 个 unmatched
+  只计入 counts（README 口径准确）。视频按任务约束不改片、字幕不重烧，
+  记为剩余短板；README 的 unmatched 披露即为对冲。
+
+**复检状态：共 10 轮 / 本轮换角度以无登录态直开全部 URL + 三方文案
+对读 / 本轮无仓库改动，记一处视频字幕口径短板**
+
+## 第 11 轮（2026-12-09 06:2x CST，评委视角通读）
+
+以评委身份从头通读 README、FORM-EDIT-PLAN、VIDEO-SCRIPT、面板标题：
+- 抓到第 9 轮自己新加的软夸大：README 演示行原写「runs locally in
+  one minute」——本地构建受 RPC/CoinGecko 拉取耗时影响（本沙箱实测
+  远超一分钟），无依据，已改为「runs locally via the Quick start
+  below」中性表述。
+- 其余通读结论：「dashboards stop at the top-20」为通用叙事框架、
+  非产品事实宣称，保留；「issued largely on Solana」有 largely 对冲、
+  与视频脚本同口径，保留；2:52 时长标注与 ffprobe 172s 一致。
+- FORM-EDIT-PLAN 字段 7 反馈两点均有依据（类目覆盖文档为改进建议、
+  symbol 撞名消歧对应 README Notes 实有口径），无编造。
+
+**复检状态：共 11 轮 / 本轮换角度以评委身份通读全部材料并专查本轮
+新写文案 / 改了 1 处（自加的「one minute」软夸大）**
+
+## 第 12 轮（2026-12-09 06:2x CST，终轮确认：全量残留扫描）
+
+- 全仓 grep 残留错误口径（60-second / ~86 / in one minute）：README、
+  源码、面板零命中；唯一命中是 FORM-EDIT-PLAN 差异清单里对 D1 原
+  错误的引用（文档性质，非现行文案）。
+- README 中 180s 口径出现 2 处（配置表 + CoinGecko 节），一致。
+- 本轮无新改动——迭代终止条件达成（整轮无改动）。
+
+**剩余短板（如实）**：
+1. 表单在线 Edit 未执行：D1–D3 三处修订只落盘 FORM-EDIT-PLAN.md，
+   须主线另派浏览器任务在 2026-12-16 07:59 CST 前照单替换并保存。
+2. 已交表单逐字全文本地无存档：浏览器任务执行时须先回读表单现值
+   与差异清单比对，现值与清单不符以现值为准。
+3. 视频 seg2 字幕口径略宽（见第 10 轮），按约束不改片，靠 README
+   unmatched 披露对冲。
+4. 无在线 demo 部署（表单不要求，维持第 1 轮结论）。
+
+**复检状态：共 12 轮 / 第二遍换角度做了全仓残留口径 grep 与三方
+一致性对读 / 最后一轮无可改（表单在线保存与视频字幕两项短板如上，
+均非本地可闭环）**

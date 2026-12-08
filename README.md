@@ -4,7 +4,7 @@
 
 Built for the **Solana Long Tail Hackathon** (CoinGecko API × Superteam Earn), **Trading & Financial Markets track**, December 2026.
 
-**▶ Demo video (2:52): https://youtu.be/xI8z10TA1-8** — a full walkthrough of the running dashboard. A captured dataset is in [`docs/sample-radar.json`](docs/sample-radar.json), and the dashboard itself runs locally in one minute (see Quick start).
+**▶ Demo video (2:52): https://youtu.be/xI8z10TA1-8** — a full walkthrough of the running dashboard. A captured dataset is in [`docs/sample-radar.json`](docs/sample-radar.json), and the dashboard itself runs locally via the Quick start below.
 
 ![Perp radar](screenshots/01-perp-radar.png)
 
