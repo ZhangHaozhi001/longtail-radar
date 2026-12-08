@@ -2,7 +2,9 @@
 
 **CoinGecko long-tail spot data — including tokenized stocks — side-by-side with Drift perp funding & basis, read live from Solana mainnet.**
 
-Built for the **Solana Long Tail Hackathon** (CoinGecko API × Superteam Earn), **Trading track**, December 2026.
+Built for the **Solana Long Tail Hackathon** (CoinGecko API × Superteam Earn), **Trading & Financial Markets track**, December 2026.
+
+**▶ Demo video (2:52): https://youtu.be/xI8z10TA1-8** — a full walkthrough of the running dashboard. A captured dataset is in [`docs/sample-radar.json`](docs/sample-radar.json), and the dashboard itself runs locally in one minute (see Quick start).
 
 ![Perp radar](screenshots/01-perp-radar.png)
 
@@ -85,6 +87,7 @@ src/env.mjs         tiny .env loader
 public/             dashboard (index.html, app.js, style.css) — no build step
 docs/sample-radar.json   a real captured dataset (see file's generatedAt)
 screenshots/        dashboard screenshots
+RECHECK.md          the project's multi-round self-review log (claims vs. code, incl. the data-provenance finding in Notes below)
 ```
 
 ## Notes & limitations

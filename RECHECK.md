@@ -221,3 +221,34 @@ f2/f6：字幕与 VIDEO-SCRIPT 定稿一致、段序与脚本表一致；第 6 �
 **复检状态：共 7 轮 / 第二遍换角度以源码常量+全仓 grep+oEmbed/ffprobe
 实测对读表单与 README（不采信任一侧自证）/ 最后一轮改了源码陈旧注释、
 README 无出处数字与缓存时长点名，表单侧三处措辞问题记录在案**
+
+## 第 8 轮（2026-12-09 06:1x CST，文案角度：已交表单 vs 代码/README 逐句对读）
+
+方法：已交表单逐字全文未在本地存档（缺口如实记），以第 7 轮对表单的
+逐项核对记录为「已交表述」基线，逐条回源码常量与 README 复核，并把
+修订版全文落盘为 FORM-EDIT-PLAN.md（本地未入 git，供浏览器任务照改）。
+
+- D1（实质错误）：字段 4「60-second in-memory cache」与代码不符——
+  本轮复核 `server.mjs:23` `REFRESH_MS ?? 180_000`、`.env.example`
+  `REFRESH_MS=180000` 两处一致，修订版改「every 180 seconds by
+  default」。
+- D2（措辞略夸）：字段 5「no wallet」——代码确有 throwaway 未注资钱包
+  对象（只读 DriftClient），修订版改「throwaway, unfunded wallet …
+  no transaction is ever signed or sent」（无签名属实，第 7 轮 grep 在案）。
+- D3（易误读）：字段 4「xStocks/bStocks categories」——实际只有一个
+  CoinGecko 类目 `tokenized-stock`（sample sources 字符串与 radar.mjs
+  调用复核一致），修订版改「the tokenized-stock category (equity
+  wrappers such as xStocks and bStocks)」。
+- 其余字段复核无误：pitch 实质与 README 一致（D4 仅可选统一标点）；
+  字段 1/2/6 无误不动；字段 7 已交内容无存档，修订版只备「原值为空/
+  泛泛时」才替换，其反馈点（类目覆盖文档、symbol 撞名消歧）均有
+  README/代码依据（撞名口径见 README Notes），非编造功能宣称。
+- 视频脚本一处预检：seg5「200+ ecosystem tokens」与 sample 实测
+  solanaLongTail=202 一致，不算夸大（第 10 轮三处一致性时再并核）。
+
+**本轮产物**：FORM-EDIT-PLAN.md（差异清单 D1–D4 + 字段 3/4/5/7 修订版
+全文）。表单在线保存不在本轮权限内，需主线另派浏览器任务执行。
+
+**复检状态：共 8 轮 / 本轮换角度以已交表单核对记录对读源码常量
+（server.mjs/.env.example/radar.mjs 三处交叉）/ 本轮改了表单修订版
+文案三处实质问题，仓库侧无改动**
