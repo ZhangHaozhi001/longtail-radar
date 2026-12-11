@@ -8,6 +8,25 @@ Built for the **Solana Long Tail Hackathon** (CoinGecko API × Superteam Earn), 
 
 ![Perp radar](screenshots/01-perp-radar.png)
 
+**Reviewing this entry?** The 2:52 video above shows the running dashboard;
+[`docs/sample-radar.json`](docs/sample-radar.json) is a real captured dataset
+you can inspect without any API key; and `npm test` runs the offline unit
+tests (symbol normalisation + CoinGecko auth-header selection). To run it
+live, see Quick start — a free CoinGecko Demo key works (set
+`COINGECKO_BASE_URL=https://api.coingecko.com`; the client sends the matching
+`x-cg-demo-api-key` header automatically).
+
+Captured-dataset evidence (from `docs/sample-radar.json`, generated
+2026-12-01T21:10:50Z; counts are also in the file's `sources.counts`):
+
+| Panel | Rows in capture |
+| --- | --- |
+| Drift perp markets read on-chain | 71 |
+| Perp radar rows (perp joined with CoinGecko spot) | 57 |
+| Perp markets with no spot match (named in `unmatchedPerps`, not hidden) | 14 |
+| Tokenized stocks | 100 |
+| Solana long-tail tokens (beyond top-25 majors) | 202 |
+
 ## What it does
 
 Most market dashboards stop at the top-20 coins. The long tail — the hundreds of smaller tokens where funding dislocations and spot/perp basis gaps actually appear — is scattered across a spot aggregator and a perp venue, and nobody shows them on one screen. LongTail Radar does:
@@ -50,7 +69,7 @@ API: `GET /api/radar` returns the full joined dataset as JSON; `POST /api/refres
 
 ## How the CoinGecko API is used
 
-CoinGecko is the **core spot data source** of this project. All calls are made server-side by `src/coingecko.mjs` against the Pro API (`x-cg-pro-api-key` header), using the `/coins/markets` endpoint:
+CoinGecko is the **core spot data source** of this project. All calls are made server-side by `src/coingecko.mjs` against the CoinGecko API (Pro host with the `x-cg-pro-api-key` header by default; a free Demo key on the public host uses `x-cg-demo-api-key` — the client picks the header by host), using the `/coins/markets` endpoint:
 
 | Call | Purpose |
 | --- | --- |
@@ -80,7 +99,7 @@ For transparency: the author previously built **PerpDesk**, a Drift *devnet* tra
 ```
 server.mjs          HTTP server: static dashboard + /api/radar (cached, background refresh)
 snapshot.mjs        one-shot dataset build -> docs/sample-radar.json
-src/coingecko.mjs   CoinGecko Pro API client (server-side key handling)
+src/coingecko.mjs   CoinGecko API client (server-side key handling, Pro/Demo header by host)
 src/drift.mjs       Drift mainnet perp reader (Solana RPC, read-only)
 src/radar.mjs       join logic: perp radar + tokenized stocks + Solana long tail
 src/env.mjs         tiny .env loader
@@ -88,6 +107,8 @@ public/             dashboard (index.html, app.js, style.css) — no build step
 docs/sample-radar.json   a real captured dataset (see file's generatedAt)
 screenshots/        dashboard screenshots
 RECHECK.md          the project's multi-round self-review log (claims vs. code, incl. the data-provenance finding in Notes below)
+test/               offline unit tests (`npm test`, no network or key needed)
+LICENSE             MIT
 ```
 
 ## Notes & limitations
@@ -99,4 +120,4 @@ RECHECK.md          the project's multi-round self-review log (claims vs. code, 
 
 ## License
 
-MIT. Market data belongs to its providers (CoinGecko, Drift Protocol). Nothing here is financial advice.
+MIT (see [`LICENSE`](LICENSE)). Market data belongs to its providers (CoinGecko, Drift Protocol). Nothing here is financial advice.

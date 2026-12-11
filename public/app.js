@@ -17,8 +17,10 @@ const fmtBig = (n) => {
 };
 const fmtPct = (n, digits = 2) => (n === null || n === undefined ? '—' : n.toFixed(digits) + '%');
 const cls = (n) => (n === null || n === undefined ? '' : n >= 0 ? 'pos' : 'neg');
-const img = (url, alt) =>
-  url ? `<img src="${url}" alt="" loading="lazy" onerror="this.remove()">` : '';
+const esc = (s) =>
+  String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const img = (url) =>
+  url ? `<img src="${esc(url)}" alt="" loading="lazy" onerror="this.remove()">` : '';
 
 let perpRows = [];
 let sortKey = 'fundingAprPct';
@@ -35,7 +37,7 @@ function renderPerps() {
   $('#perp-table tbody').innerHTML = rows
     .map(
       (r) => `<tr>
-        <td><span class="asset">${img(r.image)}<span class="sym">${r.symbol}</span><span class="name">${r.name ?? ''}</span></span></td>
+        <td><span class="asset">${img(r.image)}<span class="sym">${esc(r.symbol)}</span><span class="name">${esc(r.name ?? '')}</span></span></td>
         <td class="num">${fmtUsd(r.spotPrice)}</td>
         <td class="num">${fmtUsd(r.markPrice)}</td>
         <td class="num ${cls(r.basisPct)}">${fmtPct(r.basisPct)}</td>
@@ -54,7 +56,7 @@ function renderStocks(rows) {
     .slice(0, 15)
     .map(
       (s) => `<tr>
-        <td><span class="asset">${img(s.image)}<span class="sym">${s.symbol}</span><span class="name">${s.name}</span></span></td>
+        <td><span class="asset">${img(s.image)}<span class="sym">${esc(s.symbol)}</span><span class="name">${esc(s.name)}</span></span></td>
         <td class="num">${fmtUsd(s.spotPrice)}</td>
         <td class="num ${cls(s.change24hPct)}">${fmtPct(s.change24hPct)}</td>
         <td class="num">${fmtBig(s.marketCap)}</td>
@@ -69,7 +71,7 @@ function renderTail(rows) {
     .slice(0, 20)
     .map(
       (s) => `<tr>
-        <td><span class="asset">${img(s.image)}<span class="sym">${s.symbol}</span><span class="name">#${s.marketCapRank ?? '—'} ${s.name}</span></span></td>
+        <td><span class="asset">${img(s.image)}<span class="sym">${esc(s.symbol)}</span><span class="name">#${s.marketCapRank ?? '—'} ${esc(s.name)}</span></span></td>
         <td class="num">${fmtUsd(s.spotPrice)}</td>
         <td class="num ${cls(s.change24hPct)}">${fmtPct(s.change24hPct)}</td>
         <td class="num">${fmtBig(s.marketCap)}</td>
@@ -88,7 +90,7 @@ function renderStats(data) {
     { v: c.tokenizedStocks, k: 'tokenized stocks' },
     { v: c.solanaLongTail, k: 'Solana long-tail tokens' },
     {
-      v: hottest ? `${hottest.symbol} ${hottest.fundingAprPct.toFixed(0)}%` : '—',
+      v: hottest ? `${esc(hottest.symbol)} ${hottest.fundingAprPct.toFixed(0)}%` : '—',
       k: 'hottest funding APR',
     },
   ];

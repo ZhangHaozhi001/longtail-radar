@@ -1,4 +1,4 @@
-// CoinGecko Pro API client.
+// CoinGecko API client (Pro host by default; Demo host supported).
 //
 // Everything in this module runs server-side only: the API key is attached
 // here and never leaves the process. The radar uses three CoinGecko datasets:
@@ -19,6 +19,12 @@ export class CoinGeckoClient {
     if (!apiKey) throw new Error('CoinGeckoClient: apiKey is required');
     this.apiKey = apiKey;
     this.baseUrl = baseUrl.replace(/\/$/, '');
+    // CoinGecko uses a different auth header per plan host: Pro/Analyst keys
+    // go in x-cg-pro-api-key, free Demo keys in x-cg-demo-api-key. Sending a
+    // Demo key in the Pro header is rejected, so pick by host.
+    this.apiKeyHeader = this.baseUrl.includes('pro-api.coingecko.com')
+      ? 'x-cg-pro-api-key'
+      : 'x-cg-demo-api-key';
   }
 
   async #get(path, params = {}) {
@@ -30,7 +36,7 @@ export class CoinGeckoClient {
     for (let attempt = 0; attempt < 3; attempt++) {
       try {
         const res = await fetch(url, {
-          headers: { 'x-cg-pro-api-key': this.apiKey, accept: 'application/json' },
+          headers: { [this.apiKeyHeader]: this.apiKey, accept: 'application/json' },
           signal: AbortSignal.timeout(90_000),
         });
         if (res.status === 429) {

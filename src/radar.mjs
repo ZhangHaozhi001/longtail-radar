@@ -16,7 +16,7 @@ import { fetchDriftPerps } from './drift.mjs';
 
 const MAJOR_RANK_CUTOFF = 25; // solana-ecosystem rows ranked better than this are "majors"
 
-export async function buildRadar({ coingeckoKey, coingeckoBaseUrl, solanaRpcUrl }) {
+export async function buildRadar({ coingeckoKey, coingeckoBaseUrl = 'https://pro-api.coingecko.com', solanaRpcUrl }) {
   const cg = new CoinGeckoClient({ apiKey: coingeckoKey, baseUrl: coingeckoBaseUrl });
 
   const [stocks, solanaEco, globalPage1, globalPage2, driftPerps] = await Promise.all([
@@ -72,7 +72,7 @@ export async function buildRadar({ coingeckoKey, coingeckoBaseUrl, solanaRpcUrl 
   return {
     generatedAt: new Date().toISOString(),
     sources: {
-      coingecko: 'CoinGecko Pro API — /coins/markets (categories: tokenized-stock, solana-ecosystem; global pages 1-2)',
+      coingecko: `CoinGecko API (${(coingeckoBaseUrl ?? '').includes('pro-api') ? 'Pro' : 'Demo'} host) — /coins/markets (categories: tokenized-stock, solana-ecosystem; global pages 1-2)`,
       drift: 'Drift Protocol perp market accounts, read from Solana mainnet via RPC',
       counts: {
         driftPerps: driftPerps.length,

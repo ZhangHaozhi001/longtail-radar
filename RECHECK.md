@@ -329,3 +329,50 @@ README 无出处数字与缓存时长点名，表单侧三处措辞问题记录�
 **复检状态：共 12 轮 / 第二遍换角度做了全仓残留口径 grep 与三方
 一致性对读 / 最后一轮无可改（表单在线保存与视频字幕两项短板如上，
 均非本地可闭环）**
+
+## 第 13 轮（2026-12-12 03:27 CST，评委视角最后一轮：可运行性 + 证据门面）
+
+注：任务书称 RECHECK 已有 16 轮，本地实测为 12 轮（grep 计数），本轮起续记 13 轮，不冒充。
+
+- 实质 bug：README 称免费 Demo key 可用，但 `src/coingecko.mjs` 恒发
+  `x-cg-pro-api-key` 头，Demo key 按此头会被拒——评委照 Quick start 用
+  Demo key 会直接跑不通。已改按 host 选头（pro-api→pro 头、其余→
+  `x-cg-demo-api-key`），`src/radar.mjs` 的 sources 标注同步按实际 host
+  写 Pro/Demo，不再恒称 Pro API。
+- 页脚赛道名残留「Trading track」，与官方「Trading & Financial Markets
+  track」及 README 不一致，已改；页脚「CoinGecko Pro API」同步中性化。
+- README 新增评委快速路径 + 证据表（71/57/14/100/202，与
+  docs/sample-radar.json 的 sources.counts 逐项对上，generatedAt 点名）。
+- 新增 LICENSE（此前只在 README 声称 MIT、无文件）、离线单测
+  test/radar.test.mjs + `npm test`（符号归一化、auth 头选择、无 key 报错）。
+- 安全小修：public/app.js 对 API 派生字符串（symbol/name/image）做 HTML
+  转义后再 innerHTML；server.mjs 静态路径校验加分隔符边界，堵同前缀
+  兄弟目录穿越。
+
+**复检状态：共 13 轮 / 本轮换角度以评委照 Quick start 实际运行的路径
+查可运行性 / 改了 Demo key 头、页脚赛道名、证据表、LICENSE、单测与
+两处安全小修**
+
+## 第 14 轮（2026-12-12 03:3x CST，第二遍：diff 全量复核 + 测试 + 残留扫描）
+
+- `npm test` 4/4 通过（离线，无网络无 key）；node --check 四文件语法 OK。
+- 全量 git diff 逐行复核：改动只触 README/package.json/public/server/src
+  与新增 LICENSE/test，未触 .env、未把 FORM-EDIT-PLAN/demo-video/
+  video-assets 纳入提交。
+- 残留扫描：README/src/public/server 中「Trading track / 60-second /
+  in one minute」零命中；x-cg 头口径三处（代码/README/证据说明）一致。
+- 更优方案对比：在线 demo 部署（需托管+key 暴露风险，表单不要求，
+  维持不做）vs 证据表+离线单测+Demo key 可跑（零成本、评委可自验，
+  本轮采用后者）。重拍视频修正 seg2 字幕口径需用户本人/重剪，成本高
+  且 README unmatched 披露已对冲，维持不改、如实列短板。
+
+**剩余短板（如实）**：
+1. Superteam 表单在线 Edit 未执行（D1–D3 修订文案在 FORM-EDIT-PLAN.md，
+   需登录态浏览器任务在 2026-12-16 07:59 CST 前替换保存）。
+2. 视频 seg2 字幕「every Drift perp market」口径略宽（57/71 成行），
+   不改片，靠 README/证据表披露对冲。
+3. 无在线 demo（表单不要求）。
+
+**复检状态：共 14 轮 / 第二遍换角度做全量 diff 复核、离线测试与残留
+口径扫描，并对比在线部署 vs 零成本自验两方案 / 本轮无新改动，短板
+如上三项均非本地可闭环**

@@ -9,7 +9,7 @@
 
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
-import { extname, join, normalize } from 'node:path';
+import { extname, join, normalize, sep } from 'node:path';
 import { dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadEnv, requireEnv } from './src/env.mjs';
@@ -90,7 +90,7 @@ const server = createServer(async (req, res) => {
 
   const rel = url.pathname === '/' ? 'index.html' : url.pathname.slice(1);
   const filePath = normalize(join(publicDir, rel));
-  if (!filePath.startsWith(publicDir)) {
+  if (filePath !== publicDir && !filePath.startsWith(publicDir + sep)) {
     res.writeHead(403).end('forbidden');
     return;
   }
