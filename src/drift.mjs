@@ -8,11 +8,19 @@
 // For each perp market we extract:
 //   - oracle price (the market's Pyth/Switchboard oracle print)
 //   - mark price (mid of the SDK bid/ask quote for the AMM)
-//   - last funding rate (per funding period, ~1h) and its annualised %
+//   - last funding rate: Drift stores it as a quote-currency AMOUNT per
+//     contract unit per funding period (~1h), scaled by
+//     FUNDING_RATE_PRECISION -- not as a fraction. The hourly % is that
+//     amount divided by the reference (funding oracle TWAP) price per
+//     contract unit; see computeFundingPct below.
 //   - long/short base-asset amounts -> open interest estimate
 //
-// Prediction markets ("...-BET", "...-WIN-...") and markets with no live
-// oracle print are filtered out.
+// Prediction markets ("...-BET", "...-WIN-...") and markets with no
+// positive historical oracle value are filtered out. Note: a positive
+// historical value is not a freshness check -- this reader does not
+// verify oracle validity/freshness (slot is passed as 0 to the SDK
+// bid/ask helper), so basis for a stale market can be misleading; the
+// funding conversion separately refuses stale funding prints.
 
 import { Connection, Keypair, PublicKey } from '@solana/web3.js';
 import pkg from '@drift-labs/sdk';
@@ -37,6 +45,48 @@ export function parseDriftSymbol(rawName) {
   const m = name.match(/^1([MK])(.+)$/);
   if (m) return { base: m[2], unitScale: m[1] === 'M' ? 1e6 : 1e3 };
   return { base: name, unitScale: 1 };
+}
+
+/**
+ * Convert Drift's amount-type lastFundingRate to an hourly percentage.
+ *
+ * On-chain semantics (mirrors the SDK's getLastFundingBasis conversion in
+ * @drift-labs/sdk math/market.js, which computes
+ * lastFundingRate * PRICE_PRECISION / lastFundingOracleTwap * 24 and then
+ * treats /FUNDING_RATE_PRECISION as a fraction):
+ *   amountPerUnitPerHour = lastFundingRateRaw / FUNDING_RATE_PRECISION
+ *   hourlyFraction       = amountPerUnitPerHour / referencePricePerUnit
+ * where referencePricePerUnit = lastFundingOracleTwapRaw / PRICE_PRECISION
+ * (price per contract unit, e.g. per 1MBONK unit, before per-token
+ * normalisation -- the amount is also per contract unit, so the unit
+ * scale cancels).
+ *
+ * Returns nulls (no APR, excluded from funding sort) when the same-time
+ * reference price is missing/non-positive or the funding print is stale
+ * (older than two funding periods) or timestamped in the future.
+ */
+export function computeFundingPct({
+  lastFundingRateRaw,
+  referencePriceRaw,
+  lastFundingRateTs,
+  fundingPeriodSec = 3600,
+  nowSec = Math.floor(Date.now() / 1000),
+}) {
+  const none = { fundingRatePerHourPct: null, fundingAprPct: null };
+  if (!Number.isFinite(lastFundingRateRaw)) return none;
+  if (!Number.isFinite(referencePriceRaw) || referencePriceRaw <= 0) return none;
+  if (!Number.isFinite(lastFundingRateTs) || lastFundingRateTs <= 0) return none;
+  const period =
+    Number.isFinite(fundingPeriodSec) && fundingPeriodSec > 0 ? fundingPeriodSec : 3600;
+  const ageSec = nowSec - lastFundingRateTs;
+  if (ageSec < -300 || ageSec > 2 * period) return none;
+  const amountPerUnitPerHour = lastFundingRateRaw / FUNDING_RATE_PRECISION.toNumber();
+  const referencePricePerUnit = referencePriceRaw / PRICE_PRECISION.toNumber();
+  const fundingRatePerHourPct = (amountPerUnitPerHour / referencePricePerUnit) * 100;
+  return {
+    fundingRatePerHourPct,
+    fundingAprPct: fundingRatePerHourPct * 24 * 365,
+  };
 }
 
 export async function fetchDriftPerps(rpcUrl, { timeoutMs = 180_000 } = {}) {
@@ -91,8 +141,14 @@ export async function fetchDriftPerps(rpcUrl, { timeoutMs = 180_000 } = {}) {
         /* fall back to oracle price */
       }
 
-      const fundingPerHour =
-        pm.amm.lastFundingRate.toNumber() / FUNDING_RATE_PRECISION.toNumber();
+      const funding = computeFundingPct({
+        lastFundingRateRaw: pm.amm.lastFundingRate?.toNumber(),
+        // Same-time reference price: the oracle TWAP the funding print was
+        // computed against (per contract unit), not the spot print.
+        referencePriceRaw: pm.amm.lastFundingOracleTwap?.toNumber(),
+        lastFundingRateTs: pm.amm.lastFundingRateTs?.toNumber(),
+        fundingPeriodSec: pm.amm.fundingPeriod?.toNumber(),
+      });
       const longBase =
         Math.abs(pm.amm.baseAssetAmountLong?.toNumber() ?? 0) / BASE_PRECISION.toNumber();
       const shortBase =
@@ -107,8 +163,8 @@ export async function fetchDriftPerps(rpcUrl, { timeoutMs = 180_000 } = {}) {
         // prices normalised to per-token terms so they compare with spot
         oraclePrice: oraclePrice / unitScale,
         markPrice: markPrice / unitScale,
-        fundingRatePerHourPct: fundingPerHour * 100,
-        fundingAprPct: fundingPerHour * 24 * 365 * 100,
+        fundingRatePerHourPct: funding.fundingRatePerHourPct,
+        fundingAprPct: funding.fundingAprPct,
         openInterestUsd: ((longBase + shortBase) / 2) * oraclePrice,
         numberOfUsers: pm.numberOfUsers ?? null,
       });

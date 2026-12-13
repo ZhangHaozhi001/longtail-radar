@@ -29,8 +29,13 @@ let sortDir = -1;
 
 function renderPerps() {
   const rows = [...perpRows].sort((a, b) => {
-    const av = sortAbs ? Math.abs(a[sortKey] ?? 0) : (a[sortKey] ?? 0);
-    const bv = sortAbs ? Math.abs(b[sortKey] ?? 0) : (b[sortKey] ?? 0);
+    // Null funding (no same-time reference price / stale print) sorts
+    // last in both directions, never as 0%.
+    if (a[sortKey] == null && b[sortKey] == null) return 0;
+    if (a[sortKey] == null) return 1;
+    if (b[sortKey] == null) return -1;
+    const av = sortAbs ? Math.abs(a[sortKey]) : a[sortKey];
+    const bv = sortAbs ? Math.abs(b[sortKey]) : b[sortKey];
     if (typeof av === 'string') return sortDir * av.localeCompare(bv);
     return sortDir * (av - bv);
   });
@@ -83,7 +88,7 @@ function renderTail(rows) {
 
 function renderStats(data) {
   const c = data.sources.counts;
-  const hottest = data.perpRadar[0];
+  const hottest = data.perpRadar.find((r) => r.fundingAprPct != null);
   const cards = [
     { v: c.perpRadarRows, k: 'perp radar rows' },
     { v: c.driftPerps, k: 'Drift perps read on-chain' },
@@ -114,7 +119,11 @@ async function load(wait = false) {
     renderStocks(data.tokenizedStocks);
     renderTail(data.solanaLongTail);
     renderStats(data);
-    $('#status').textContent = 'updated ' + new Date(data.generatedAt).toLocaleString();
+    const snapTime = new Date(data.generatedAt).toLocaleString();
+    $('#status').textContent =
+      data.refresh?.status === 'failed'
+        ? `stale snapshot from ${snapTime} — refresh failed: ${data.refresh.error ?? 'unknown error'}`
+        : 'live build updated ' + snapTime;
   } catch (err) {
     $('#status').textContent = 'failed to load: ' + err.message;
   }

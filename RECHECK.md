@@ -376,3 +376,23 @@ README 无出处数字与缓存时长点名，表单侧三处措辞问题记录�
 **复检状态：共 14 轮 / 第二遍换角度做全量 diff 复核、离线测试与残留
 口径扫描，并对比在线部署 vs 零成本自验两方案 / 本轮无新改动，短板
 如上三项均非本地可闭环**
+
+
+## 第 15 轮（2026-12-14 00:0x CST，Codex verdict 修复：1 P1 + 2 P2）
+
+来源：longtail-radar-codex PR #1 Codex review（commit f466d95）+ 补充复检评论 7674995315。上一执行者已留未提交部分修复（funding 公式/刷新状态/测试），本轮先核 diff 避免重复，再补齐剩余项。
+
+逐条修复：
+- P1 funding 公式：Drift `lastFundingRate` 是金额型（quote currency/contract unit/小时，1e9 缩放）非比例。新增 `computeFundingPct`：funding/hr % = (raw/1e9) / (lastFundingOracleTwap/1e6) x 100（同时间参考价、per contract unit，1M/1K 单位尺度抵消），APR = 时率 x 24 x 365。参考价缺失/非正、打印过期（>2 个 funding period）或未来时间戳时输出 null、不参与排序（radar 与前端排序均置末，hottest 卡跳过 null）。回归测试三组：金额与参考价同比翻倍比例不变、金额为零结果为零、参考价缺失/过期无 APR；另 BTC 手算样本 raw -557,335,166 / 参考 $68,118.628437 = -0.000818%/hr、-7.17% APR（旧公式 -488,226% APR）。README/页脚/FORM-EDIT 字段5 同步纠正；历史捕获（sample/screenshots/视频）funding 列明示为修正前口径、已 superseded，样本文件不改。
+- P2 oracle 新鲜度宣称：过滤条件实为 positive historical oracle value，未验新鲜度（slot=0 硬编码）。README、src/drift.mjs 注释、表单字段5 全部改口径，明说未验新鲜度、stale 市场 basis 可误导；funding 侧单独拒过期打印。
+- P2 刷新失败状态：`POST /api/refresh` 失败返回 HTTP 502 + ok:false；`GET /api/radar` 附 refresh 块（status/snapshotGeneratedAt/lastAttemptAt/lastSuccessAt/error）；前端失败时显示 stale snapshot 时间+失败原因，成功显示 live build 时间。历史样本与实时数据在 README 分开展示。
+
+验证：npm test 8/8 通过；node --check 五文件 OK；本地起服务（上游指向不可达地址）实测 POST /api/refresh -> 502 {ok:false, refresh.status:failed}、GET /api/radar -> 503 附 refresh 块。查库查重：本轮为已提交作品的代码纠错，非新提交；表单 Edit 前仍须回读现值防覆盖。
+
+剩余短板（如实）：
+1. Superteam 表单 Edit 未执行（无 live browser）：FORM-EDIT-READY-1213.md 字段4/5 新版全文已备，须登录态浏览器在官方截止 2026-12-16 07:59 CST 前替换保存并回读（内部死线口径不一：任务书称 12-14 07:59、补充复检称 12-16 07:59，以官方 listing 为准、越早越好）。
+2. demo 视频画面/口播 funding 数字仍为修正前捕获，未重拍；README 已披露 superseded。
+3. 有旧缓存时刷新失败的 stale 展示路径为代码审查确认，未做成功后失败的端到端实测（上游不可注入）。
+4. oracle 新鲜度未做真实校验，只改宣称口径。
+
+**复检状态：共 15 轮 / 本轮换角度按 Codex P1/P2 逐条对源码+手算样本+失败路径实测 / 改了 funding 公式与回归、oracle 宣称、刷新失败状态、README/页脚/表单稿同步；短板如上**

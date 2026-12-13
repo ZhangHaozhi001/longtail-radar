@@ -2,7 +2,7 @@
 // Run: npm test
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseDriftSymbol } from '../src/drift.mjs';
+import { parseDriftSymbol, computeFundingPct } from '../src/drift.mjs';
 import { CoinGeckoClient } from '../src/coingecko.mjs';
 
 test('parseDriftSymbol: plain perp', () => {
@@ -23,4 +23,68 @@ test('CoinGecko auth header matches the plan host', () => {
 
 test('CoinGecko client requires a key', () => {
   assert.throws(() => new CoinGeckoClient({ apiKey: '' }), /apiKey is required/);
+});
+
+// Funding conversion regressions. Drift's lastFundingRate is an AMOUNT
+// (quote currency per contract unit per hour, scaled by 1e9), not a
+// fraction; the hourly % divides it by the same-time reference price
+// per contract unit (lastFundingOracleTwap, scaled by 1e6).
+const NOW = 1_800_000_000;
+const fresh = { lastFundingRateTs: NOW - 600, fundingPeriodSec: 3600, nowSec: NOW };
+
+test('funding: amount and reference price scaling together leaves % unchanged', () => {
+  const a = computeFundingPct({
+    lastFundingRateRaw: -557_335_166, // -$0.557335166 per unit per hour
+    referencePriceRaw: 68_118_628_437, // $68,118.628437 per unit
+    ...fresh,
+  });
+  const b = computeFundingPct({
+    lastFundingRateRaw: -557_335_166 * 2,
+    referencePriceRaw: 68_118_628_437 * 2,
+    ...fresh,
+  });
+  assert.ok(Math.abs(a.fundingRatePerHourPct - b.fundingRatePerHourPct) < 1e-12);
+  assert.ok(Math.abs(a.fundingAprPct - b.fundingAprPct) < 1e-9);
+});
+
+test('funding: BTC hand-checkable sample (raw amount / reference price)', () => {
+  // -0.557335166 / 68118.628437 * 100 = -0.00081818...% per hour,
+  // APR = hourly * 24 * 365 = -7.167...% (not the old -488,225%).
+  const r = computeFundingPct({
+    lastFundingRateRaw: -557_335_166,
+    referencePriceRaw: 68_118_628_437,
+    ...fresh,
+  });
+  assert.ok(Math.abs(r.fundingRatePerHourPct - -0.000818183188341) < 1e-12);
+  assert.ok(Math.abs(r.fundingAprPct - r.fundingRatePerHourPct * 24 * 365) < 1e-12);
+  assert.ok(Math.abs(r.fundingAprPct - -7.167284) < 1e-5);
+});
+
+test('funding: zero amount is exactly zero', () => {
+  const r = computeFundingPct({
+    lastFundingRateRaw: 0,
+    referencePriceRaw: 68_118_628_437,
+    ...fresh,
+  });
+  assert.equal(r.fundingRatePerHourPct, 0);
+  assert.equal(r.fundingAprPct, 0);
+});
+
+test('funding: missing or stale same-time reference yields no APR', () => {
+  const base = { lastFundingRateRaw: -557_335_166, referencePriceRaw: 68_118_628_437 };
+  for (const bad of [
+    { ...base, referencePriceRaw: 0, ...fresh },
+    { ...base, referencePriceRaw: undefined, ...fresh },
+    { ...base, referencePriceRaw: -1, ...fresh },
+    // stale print: older than two funding periods
+    { ...base, lastFundingRateTs: NOW - 7201, fundingPeriodSec: 3600, nowSec: NOW },
+    // missing / future timestamp
+    { ...base, lastFundingRateTs: 0, fundingPeriodSec: 3600, nowSec: NOW },
+    { ...base, lastFundingRateTs: NOW + 3600, fundingPeriodSec: 3600, nowSec: NOW },
+  ]) {
+    assert.deepEqual(computeFundingPct(bad), {
+      fundingRatePerHourPct: null,
+      fundingAprPct: null,
+    });
+  }
 });

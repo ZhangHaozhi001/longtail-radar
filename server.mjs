@@ -31,13 +31,30 @@ const config = {
 let cache = null;
 let cacheError = null;
 let refreshing = null;
+let lastAttemptAt = null;
+let lastSuccessAt = null;
+
+function refreshMeta() {
+  return {
+    status: cacheError ? 'failed' : cache ? 'ok' : 'warming',
+    // When refresh fails the dashboard keeps serving the previous
+    // snapshot; its generatedAt plus this block make that visible
+    // instead of presenting old data as live.
+    snapshotGeneratedAt: cache?.generatedAt ?? null,
+    lastAttemptAt,
+    lastSuccessAt,
+    error: cacheError,
+  };
+}
 
 async function refresh() {
   if (refreshing) return refreshing;
   refreshing = (async () => {
+    lastAttemptAt = new Date().toISOString();
     try {
       cache = await buildRadar(config);
       cacheError = null;
+      lastSuccessAt = cache.generatedAt;
       console.log(
         `[radar] refreshed ${cache.generatedAt} — perp rows: ${cache.sources.counts.perpRadarRows}, stocks: ${cache.sources.counts.tokenizedStocks}, long tail: ${cache.sources.counts.solanaLongTail}`
       );
@@ -73,7 +90,12 @@ const server = createServer(async (req, res) => {
     res.writeHead(cache ? 200 : 503, { 'content-type': MIME['.json'], 'cache-control': 'no-store' });
     res.end(
       JSON.stringify(
-        cache ?? { error: cacheError ?? 'radar is warming up, retry in a few seconds' },
+        cache
+          ? { ...cache, refresh: refreshMeta() }
+          : {
+              error: cacheError ?? 'radar is warming up, retry in a few seconds',
+              refresh: refreshMeta(),
+            },
         null,
         2
       )
@@ -83,8 +105,11 @@ const server = createServer(async (req, res) => {
 
   if (url.pathname === '/api/refresh' && req.method === 'POST') {
     await refresh();
-    res.writeHead(200, { 'content-type': MIME['.json'] });
-    res.end(JSON.stringify({ ok: true, generatedAt: cache?.generatedAt ?? null }));
+    const ok = !cacheError;
+    res.writeHead(ok ? 200 : 502, { 'content-type': MIME['.json'] });
+    res.end(
+      JSON.stringify({ ok, generatedAt: cache?.generatedAt ?? null, refresh: refreshMeta() })
+    );
     return;
   }
 

@@ -63,7 +63,16 @@ export async function buildRadar({ coingeckoKey, coingeckoBaseUrl = 'https://pro
     });
   }
   // Most extreme funding first — that is what a radar is for.
-  perpRadar.sort((a, b) => Math.abs(b.fundingAprPct) - Math.abs(a.fundingAprPct));
+  // Rows with no same-time funding reference price (or a stale print)
+  // carry a null APR and always sort last, never as if they were 0%.
+  perpRadar.sort((a, b) => {
+    const av = a.fundingAprPct == null ? null : Math.abs(a.fundingAprPct);
+    const bv = b.fundingAprPct == null ? null : Math.abs(b.fundingAprPct);
+    if (av === null && bv === null) return 0;
+    if (av === null) return 1;
+    if (bv === null) return -1;
+    return bv - av;
+  });
 
   const solanaLongTail = solanaEco
     .filter((r) => (r.marketCapRank ?? 0) > MAJOR_RANK_CUTOFF)

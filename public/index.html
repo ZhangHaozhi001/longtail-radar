@@ -79,7 +79,10 @@
         Data: CoinGecko API (spot, market cap, tokenized-stock &amp; Solana-ecosystem categories) ·
         Drift Protocol perp market accounts read from Solana mainnet via RPC ·
         Built for the Solana Long Tail Hackathon (Trading &amp; Financial Markets track), December 2026.
-        Funding APR = last hourly funding rate × 24 × 365. Not financial advice.
+        Funding / hr = Drift's amount-type lastFundingRate (quote currency per contract
+        unit per hour) divided by its same-time funding oracle TWAP price;
+        Funding APR = funding / hr × 24 × 365. Rows without a fresh same-time
+        reference price show no funding value. Not financial advice.
       </p>
     </footer>
 
