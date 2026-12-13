@@ -79,7 +79,7 @@ export function computeFundingPct({
   const period =
     Number.isFinite(fundingPeriodSec) && fundingPeriodSec > 0 ? fundingPeriodSec : 3600;
   const ageSec = nowSec - lastFundingRateTs;
-  if (ageSec < -300 || ageSec > 2 * period) return none;
+  if (ageSec < 0 || ageSec > 2 * period) return none;
   const amountPerUnitPerHour = lastFundingRateRaw / FUNDING_RATE_PRECISION.toNumber();
   const referencePricePerUnit = referencePriceRaw / PRICE_PRECISION.toNumber();
   const fundingRatePerHourPct = (amountPerUnitPerHour / referencePricePerUnit) * 100;

@@ -80,6 +80,9 @@ test('funding: missing or stale same-time reference yields no APR', () => {
     { ...base, lastFundingRateTs: NOW - 7201, fundingPeriodSec: 3600, nowSec: NOW },
     // missing / future timestamp
     { ...base, lastFundingRateTs: 0, fundingPeriodSec: 3600, nowSec: NOW },
+    { ...base, lastFundingRateTs: NOW + 1, fundingPeriodSec: 3600, nowSec: NOW },
+    { ...base, lastFundingRateTs: NOW + 300, fundingPeriodSec: 3600, nowSec: NOW },
+    { ...base, lastFundingRateTs: NOW + 301, fundingPeriodSec: 3600, nowSec: NOW },
     { ...base, lastFundingRateTs: NOW + 3600, fundingPeriodSec: 3600, nowSec: NOW },
   ]) {
     assert.deepEqual(computeFundingPct(bad), {
