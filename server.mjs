@@ -14,13 +14,14 @@ import { dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadEnv, requireEnv } from './src/env.mjs';
 import { buildRadar } from './src/radar.mjs';
+import { parsePort, parseRefreshMs } from './src/config.mjs';
 
 loadEnv();
 
 const root = dirname(fileURLToPath(import.meta.url));
 const publicDir = join(root, 'public');
-const PORT = Number(process.env.PORT ?? 4173);
-const REFRESH_MS = Number(process.env.REFRESH_MS ?? 180_000);
+const PORT = parsePort(process.env.PORT);
+const REFRESH_MS = parseRefreshMs(process.env.REFRESH_MS);
 
 const config = {
   coingeckoKey: requireEnv('COINGECKO_API_KEY'),
@@ -104,6 +105,14 @@ const server = createServer(async (req, res) => {
   }
 
   if (url.pathname === '/api/refresh' && req.method === 'POST') {
+    // Unauthenticated manual refresh must not let anyone burn upstream
+    // API quota in a loop: one manual attempt per 30s when we already
+    // have a snapshot to serve.
+    if (cache && lastAttemptAt && Date.now() - Date.parse(lastAttemptAt) < 30_000) {
+      res.writeHead(429, { 'content-type': MIME['.json'], 'retry-after': '30' });
+      res.end(JSON.stringify({ ok: false, error: 'refresh cooldown', refresh: refreshMeta() }));
+      return;
+    }
     await refresh();
     const ok = !cacheError;
     res.writeHead(ok ? 200 : 502, { 'content-type': MIME['.json'] });
@@ -121,7 +130,7 @@ const server = createServer(async (req, res) => {
   }
   try {
     const body = await readFile(filePath);
-    res.writeHead(200, { 'content-type': MIME[extname(filePath)] ?? 'application/octet-stream' });
+    res.writeHead(200, { 'content-type': MIME[extname(filePath)] ?? 'application/octet-stream', 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer' });
     res.end(body);
   } catch {
     res.writeHead(404, { 'content-type': 'text/plain' });

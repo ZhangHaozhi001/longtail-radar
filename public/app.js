@@ -3,24 +3,26 @@
 const $ = (sel) => document.querySelector(sel);
 
 const fmtUsd = (n, digits) => {
-  if (n === null || n === undefined || Number.isNaN(n)) return '—';
+  if (n === null || n === undefined || !Number.isFinite(n)) return '—';
   if (digits !== undefined) return '$' + n.toFixed(digits);
   if (Math.abs(n) >= 1) return '$' + n.toLocaleString('en-US', { maximumFractionDigits: 2 });
   return '$' + n.toPrecision(3);
 };
 const fmtBig = (n) => {
-  if (n === null || n === undefined) return '—';
+  if (n === null || n === undefined || !Number.isFinite(n)) return '—';
   if (n >= 1e9) return '$' + (n / 1e9).toFixed(2) + 'B';
   if (n >= 1e6) return '$' + (n / 1e6).toFixed(1) + 'M';
   if (n >= 1e3) return '$' + (n / 1e3).toFixed(1) + 'K';
   return '$' + n.toFixed(0);
 };
-const fmtPct = (n, digits = 2) => (n === null || n === undefined ? '—' : n.toFixed(digits) + '%');
+const fmtPct = (n, digits = 2) => (n === null || n === undefined || !Number.isFinite(n) ? '—' : n.toFixed(digits) + '%');
 const cls = (n) => (n === null || n === undefined ? '' : n >= 0 ? 'pos' : 'neg');
 const esc = (s) =>
   String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const img = (url) =>
-  url ? `<img src="${esc(url)}" alt="" loading="lazy" onerror="this.remove()">` : '';
+  // Only https images: esc() alone would let a javascript:/data: URL through.
+  typeof url === 'string' && url.startsWith('https://')
+    ? `<img src="${esc(url)}" alt="" loading="lazy" onerror="this.remove()">` : '';
 
 let perpRows = [];
 let sortKey = 'fundingAprPct';
@@ -76,7 +78,7 @@ function renderTail(rows) {
     .slice(0, 20)
     .map(
       (s) => `<tr>
-        <td><span class="asset">${img(s.image)}<span class="sym">${esc(s.symbol)}</span><span class="name">#${s.marketCapRank ?? '—'} ${esc(s.name)}</span></span></td>
+        <td><span class="asset">${img(s.image)}<span class="sym">${esc(s.symbol)}</span><span class="name">#${esc(s.marketCapRank ?? '—')} ${esc(s.name)}</span></span></td>
         <td class="num">${fmtUsd(s.spotPrice)}</td>
         <td class="num ${cls(s.change24hPct)}">${fmtPct(s.change24hPct)}</td>
         <td class="num">${fmtBig(s.marketCap)}</td>

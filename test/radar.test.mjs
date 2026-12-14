@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { parseDriftSymbol, computeFundingPct } from '../src/drift.mjs';
 import { CoinGeckoClient } from '../src/coingecko.mjs';
+import { parsePort, parseRefreshMs } from '../src/config.mjs';
 
 test('parseDriftSymbol: plain perp', () => {
   assert.deepEqual(parseDriftSymbol('SOL-PERP'), { base: 'SOL', unitScale: 1 });
@@ -90,4 +91,18 @@ test('funding: missing or stale same-time reference yields no APR', () => {
       fundingAprPct: null,
     });
   }
+});
+
+test('config: malformed PORT/REFRESH_MS fall back, never NaN interval', () => {
+  assert.equal(parsePort('abc'), 4173); assert.equal(parsePort('0'), 4173);
+  assert.equal(parsePort('8080'), 8080);
+  assert.equal(parseRefreshMs('abc'), 180000); assert.equal(parseRefreshMs('1'), 180000);
+  assert.equal(parseRefreshMs('60000'), 60000);
+});
+test('funding: NaN nowSec yields no APR', () => {
+  assert.deepEqual(computeFundingPct({lastFundingRateRaw:1,referencePriceRaw:1000000,lastFundingRateTs:NOW-60,nowSec:NaN}),
+    {fundingRatePerHourPct:null,fundingAprPct:null});
+});
+test('parseDriftSymbol: null/empty safe', () => {
+  assert.deepEqual(parseDriftSymbol(null), {base:'',unitScale:1});
 });

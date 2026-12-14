@@ -41,7 +41,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 /** "1MBONK-PERP" -> { base: "BONK", unitScale: 1e6 } ; "SOL-PERP" -> { base: "SOL", unitScale: 1 } */
 export function parseDriftSymbol(rawName) {
-  const name = rawName.replace(/-PERP$/, '').trim();
+  const name = String(rawName ?? '').replace(/-PERP$/, '').trim();
   const m = name.match(/^1([MK])(.+)$/);
   if (m) return { base: m[2], unitScale: m[1] === 'M' ? 1e6 : 1e3 };
   return { base: name, unitScale: 1 };
@@ -78,6 +78,7 @@ export function computeFundingPct({
   if (!Number.isFinite(lastFundingRateTs) || lastFundingRateTs <= 0) return none;
   const period =
     Number.isFinite(fundingPeriodSec) && fundingPeriodSec > 0 ? fundingPeriodSec : 3600;
+  if (!Number.isFinite(nowSec)) return none; // NaN age passed both comparisons before
   const ageSec = nowSec - lastFundingRateTs;
   if (ageSec < 0 || ageSec > 2 * period) return none;
   const amountPerUnitPerHour = lastFundingRateRaw / FUNDING_RATE_PRECISION.toNumber();

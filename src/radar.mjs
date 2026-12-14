@@ -41,7 +41,7 @@ export async function buildRadar({ coingeckoKey, coingeckoBaseUrl = 'https://pro
   const unmatchedPerps = [];
   for (const perp of driftPerps) {
     const spot = spotBySymbol.get(perp.baseSymbol);
-    if (!spot || !spot.spotPrice) {
+    if (!spot || !Number.isFinite(spot.spotPrice) || spot.spotPrice <= 0 || !Number.isFinite(perp.markPrice) || perp.markPrice <= 0) {
       unmatchedPerps.push(perp.name);
       continue;
     }
@@ -75,7 +75,7 @@ export async function buildRadar({ coingeckoKey, coingeckoBaseUrl = 'https://pro
   });
 
   const solanaLongTail = solanaEco
-    .filter((r) => (r.marketCapRank ?? 0) > MAJOR_RANK_CUTOFF)
+    .filter((r) => r.marketCapRank == null || r.marketCapRank > MAJOR_RANK_CUTOFF) // unranked = long tail, not a major
     .map((r) => ({ ...r, hasPerp: perpSymbols.has(r.symbol) }));
 
   return {

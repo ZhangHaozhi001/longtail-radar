@@ -406,3 +406,17 @@ README 无出处数字与缓存时长点名，表单侧三处措辞问题记录�
   替换并回读（稿 FORM-EDIT-READY-1213.md，内部死线 12-14 07:59、
   官方截止 12-16 07:59 CST）；视频旧 funding 数字 superseded 已披露。
 **复检状态：共 16 轮 / 本轮换角度查未来时间戳边界与公开仓同步 / 改了 ageSec 判定与边界测试，表单 Edit 待浏览器**
+
+## 第 17 轮（2026-12-14 05:29 CST，表单保存回执补 PR 请 Codex 最终核验）
+- Superteam 登录态 Edit 已保存，页面回执 "Submission updated successfully"；
+  保存后重开 Edit 回读，字段4/5 与 FORM-EDIT-READY-1213.md 已审稿逐字一致。
+  五处落盘：180 seconds / tokenized-stock category / throwaway, unfunded /
+  funding/hr % = that amount divided by its same-time funding oracle TWAP /
+  positive historical oracle value；旧句 funding APR = hourly funding 与
+  live oracle print 零残留。无新增 live-app 字段，其余字段与领奖钱包未改。
+- 回读观察：Team members' X handles 现值为 @JiangWenx3885（与修改稿比对项
+  @0xMogul 不同，本轮按"其余字段不动"保留原值，未擅自改；如需更正另行确认）。
+- 保存回执已补 longtail-radar-codex PR #1 评论 7680742939 并 @codex review
+  请最终核验（HTTP 201，回读 id/url 一致）；PR 不合并。等 Codex verdict。
+- 短板：视频旧 funding 数字 superseded 已披露未重拍；无在线 demo（表单不要求）。
+**复检状态：共 17 轮 / 本轮换角度核保存回执五处落盘与旧句零残留、回执补 PR 触发复核 / 表单 Edit 已闭环，等 Codex 最终 verdict**
